@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Homework 7 - SimpleCounter (Sepolia)</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+</head>
+<body style="font-family:sans-serif; text-align:center; margin-top:40px;">
+  <h2>Homework 7 - SimpleCounter (Sepolia)</h2>
+
+  <button onclick="connectWallet()">Connect MetaMask</button>
+
+  <div style="margin-top:20px;">
+    <button onclick="readCount()">Read Count</button>
+    <button onclick="inc()">Increment</button>
+    <button onclick="dec()">Decrement</button>
+  </div>
+
+  <p id="output" style="margin-top:20px;"></p>
+
+  <script>
+    // 1) BURAYA SEPOLIA'DA DEPLOY ETTİĞİN ADRESİ YAZ
+    const contractAddress = "0x296A4Cf616f41B682e4fE2D2DB784a11b1e4Ac2A";
+
+    // 2) BURAYA REMIX'TEN KOPYALADIĞIN ABI'Yİ TEK KAT [] OLARAK YAPIŞTIR
+    const contractABI = [
+	{
+		"inputs": [],
+		"name": "decrement",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "increment",
+		"outputs": [],
+		"stateMutability": "nonpayable",
+		"type": "function"
+	},
+	{
+		"inputs": [],
+		"name": "getCount",
+		"outputs": [
+			{
+				"internalType": "uint256",
+				"name": "",
+				"type": "uint256"
+			}
+		],
+		"stateMutability": "view",
+		"type": "function"
+	}
+];
+
+    let provider;
+    let signer;
+    let contract;
+
+    async function connectWallet() {
+      try {
+        if (!window.ethereum) {
+          alert("MetaMask not found!");
+          return;
+        }
+
+        // Hesap iste
+        await window.ethereum.request({ method: "eth_requestAccounts" });
+
+        // Provider & signer
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        signer = provider.getSigner();
+
+        // Kontrat objesi
+        contract = new ethers.Contract(contractAddress, contractABI, signer);
+
+        document.getElementById("output").innerText = "Wallet connected ✔";
+        console.log("Connected account:", await signer.getAddress());
+      } catch (err) {
+        console.error("connectWallet error:", err);
+        document.getElementById("output").innerText = "Connection failed!";
+      }
+    }
+
+    async function readCount() {
+      if (!contract) {
+        document.getElementById("output").innerText = "Please connect wallet first!";
+        return;
+      }
+      try {
+        const value = await contract.getCount();
+        document.getElementById("output").innerText = "Current count: " + value.toString();
+      } catch (err) {
+        console.error("readCount error:", err);
+        document.getElementById("output").innerText = "Error while reading count.";
+      }
+    }
+
+    async function inc() {
+      if (!contract) {
+        document.getElementById("output").innerText = "Please connect wallet first!";
+        return;
+      }
+      try {
+        const tx = await contract.increment();
+        document.getElementById("output").innerText = "Increment tx sent, waiting...";
+        await tx.wait();
+        readCount();
+      } catch (err) {
+        console.error("inc error:", err);
+        document.getElementById("output").innerText = "Error in increment().";
+      }
+    }
+
+    async function dec() {
+      if (!contract) {
+        document.getElementById("output").innerText = "Please connect wallet first!";
+        return;
+      }
+      try {
+        const tx = await contract.decrement();
+        document.getElementById("output").innerText = "Decrement tx sent, waiting...";
+        await tx.wait();
+        readCount();
+      } catch (err) {
+        console.error("dec error:", err);
+        document.getElementById("output").innerText = "Error in decrement().";
+      }
+    }
+  </script>
+</body>
+</html>
